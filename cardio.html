@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ANATOMICAL NEUROCARDIOpacemakers & HEMODYNAMIC MATRIX</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-base: #020409;
+            --bg-panel: #070c16;
+            --bg-well: #03060b;
+            --border-glow: rgba(0, 229, 255, 0.2);
+            --border-dim: rgba(255, 255, 255, 0.05);
+            
+            --laser-blue: #00E5FF;
+            --deox-blue: #1E40AF;
+            --ox-red: #DC2626;
+            --sys-green: #10B981;
+            --critical-red: #EF4444;
+            
+            --txt-main: #F8FAFC;
+            --txt-sub: #94A3B8;
+            
+            --font-main: 'Plus Jakarta Sans', sans-serif;
+            --font-code: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-base);
+            font-family: var(--font-main);
+            color: var(--txt-main);
+        }
+
+        .lab-studio-container {
+            display: grid;
+            grid-template-columns: 460px 1fr;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        .instrumentation-sidebar {
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border-dim);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 20px 0 50px rgba(0,0,0,0.8);
+            z-index: 10;
+        }
+
+        .scrollable-panel {
+            padding: 1.5rem;
+            overflow-y: auto;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 1.1rem;
+        }
+
+        .studio-header-block {
+            border-bottom: 1px solid var(--border-dim);
+            padding-bottom: 1rem;
+        }
+
+        .studio-header-block h1 {
+            font-family: var(--font-code);
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--laser-blue);
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .studio-header-block p {
+            font-size: 0.62rem;
+            color: var(--txt-sub);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-top: 0.3rem;
+        }
+
+        .block-heading {
+            font-family: var(--font-code);
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: var(--txt-sub);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .control-panel-well {
+            background: var(--bg-well);
+            border: 1px solid var(--border-dim);
+            border-radius: 6px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+
+        .primary-action-btn {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-dim);
+            border-radius: 4px;
+            color: #fff;
+            font-family: var(--font-code);
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.8rem;
+            width: 100%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            transition: all 0.2s ease;
+        }
+
+        .primary-action-btn:hover:not(:disabled) {
+            border-color: var(--laser-blue);
+            background: rgba(0, 229, 255, 0.04);
+            box-shadow: 0 0 15px rgba(0, 229, 255, 0.15);
+        }
+
+        .primary-action-btn.active-state {
+            background: linear-gradient(135deg, #00b4d8, #00e5ff);
+            color: #000;
+            border: none;
+            box-shadow: 0 4px 15px rgba(0, 229, 255, 0.35);
+        }
+
+        .primary-action-btn.danger-state {
+            border-color: var(--critical-red);
+            color: var(--critical-red);
+        }
+        .primary-action-btn.danger-state:hover:not(:disabled) {
+            background: rgba(239, 68, 68, 0.08);
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.2);
+        }
+
+        .primary-action-btn:disabled {
+            opacity: 0.25;
+            cursor: not-allowed;
+        }
+
+        .slider-matrix-row {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .slider-header-data {
+            display: flex;
+            justify-content: space-between;
+            font-family: var(--font-code);
+            font-size: 0.68rem;
+            color: var(--txt-sub);
+        }
+
+        .slider-header-data .live-data-stream {
+            color: var(--laser-blue);
+            font-weight: 700;
+        }
+
+        .instrumentation-range-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 4px;
+            background: #0f172a;
+            border-radius: 2px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .instrumentation-range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--laser-blue);
+            box-shadow: 0 0 10px var(--laser-blue);
+        }
+
+        .scrolling-log-terminal {
+            background: #010205;
+            border: 1px solid var(--border-dim);
+            border-radius: 4px;
+            padding: 0.8rem;
+            font-family: var(--font-code);
+            font-size: 0.65rem;
+            color: #bcd7ff;
+            min-height: 75px;
+            max-height: 95px;
+            overflow-y: auto;
+            line-height: 1.5;
+        }
+
+        .telemetry-dashboard-footer {
+            border-top: 1px solid var(--border-dim);
+            padding-top: 1rem;
+            margin-top: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+
+        .telemetry-item-row {
+            background: rgba(3, 6, 12, 0.5);
+            border: 1px solid rgba(255,255,255,0.005);
+            padding: 0.6rem 0.85rem;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-code);
+            font-size: 0.7rem;
+        }
+
+        .telemetry-item-row span:first-child { color: var(--txt-sub); }
+        .telemetry-output-node { color: var(--laser-blue); font-weight: 700; }
+        .telemetry-output-node.green { color: var(--sys-green); }
+        .telemetry-output-node.red { color: var(--critical-red); animation: flashAlert 0.8s infinite alternate; }
+
+        .graphics-viewport-frame {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: #010204;
+        }
+
+        #canvas-mount-point {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .laboratory-hud-header {
+            position: absolute;
+            top: 1.25rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(7, 12, 22, 0.96);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid var(--border-dim);
+            border-radius: 4px;
+            padding: 0.65rem 1.75rem;
+            font-family: var(--font-code);
+            font-size: 0.68rem;
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            box-shadow: 0 20px 45px rgba(0,0,0,0.7);
+            z-index: 100;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .hud-status-indicator-dot {
+            width: 7px;
+            height: 7px;
+            background: var(--sys-green);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--sys-green);
+        }
+        .hud-status-indicator-dot.alerting {
+            background: var(--critical-red);
+            box-shadow: 0 0 12px var(--critical-red);
+            animation: flashAlert 0.4s infinite alternate;
+        }
+
+        /* Peripheral Overlay Layer (Guarantees Labels Never Block Center View) */
+        #spatial-overlay-layer-plane {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .peripheral-container-left, .peripheral-container-right {
+            position: absolute;
+            top: 10%;
+            bottom: 5%;
+            width: 250px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            pointer-events: none;
+        }
+
+        .peripheral-container-left { left: 25px; }
+        .peripheral-container-right { right: 25px; }
+
+        .spatial-callout-anchor {
+            display: flex;
+            flex-direction: column;
+            opacity: 1;
+            margin-bottom: 0.5rem;
+        }
+
+        .spatial-annotation-card {
+            background: rgba(7, 12, 22, 0.98);
+            border-left: 3px solid var(--laser-blue);
+            border-top: 1px solid var(--border-dim);
+            border-right: 1px solid var(--border-dim);
+            border-bottom: 1px solid var(--border-dim);
+            padding: 0.5rem 0.75rem;
+            border-radius: 0 4px 4px 0;
+            font-family: var(--font-code);
+            font-size: 0.65rem;
+            color: var(--laser-blue);
+            font-weight: 700;
+            text-transform: uppercase;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.85);
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .spatial-annotation-card span {
+            font-family: var(--font-main); font-size: 0.56rem;
+            color: var(--txt-sub); font-weight: 400; text-transform: none;
+            line-height: 1.25;
+        }
+
+        /* SVG Dynamic Leader Lines Overlay System */
+        #leader-lines-svg-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        @keyframes flashAlert {
+            0% { opacity: 0.2; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="lab-studio-container">
+        
+        <div class="instrumentation-sidebar">
+            <div class="scrollable-panel">
+                
+                <div class="studio-header-block">
+                    <h1><i class="fa-solid fa-heart-pulse"></i> PHYSIOLOGICAL MATRIX</h1>
+                    <p>Advanced Anatomical Syncytium & Audio Telemetry</p>
+                </div>
+
+                <div>
+                    <div class="block-heading"><i class="fa-solid fa-volume-high"></i> Acoustic Subsystem</div>
+                    <div class="control-panel-well">
+                        <button class="primary-action-btn active-state" id="btn-audio-init" onclick="initializeAudioEngine()">
+                            <i class="fa-solid fa-plug"></i> INITIALIZE TELEMETRY AUDIO BEEP
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="block-heading"><i class="fa-solid fa-syringe"></i> 1. Vector Gene Transduction</div>
+                    <div class="control-panel-well">
+                        <button class="primary-action-btn" id="btn-transduction" onclick="triggerViralTransduction()">
+                            <i class="fa-solid fa-dna"></i> INFUSE AAV9-ChR2 VECTOR
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="block-heading"><i class="fa-solid fa-wave-square"></i> 2. Optical Pulse Configurations</div>
+                    <div class="control-panel-well">
+                        <div class="slider-matrix-row">
+                            <div class="slider-header-data">
+                                <span>Laser Pacing Frequency</span>
+                                <span class="live-data-stream" id="lbl-frequency">72 BPM</span>
+                            </div>
+                            <input type="range" class="instrumentation-range-slider" id="ctrl-frequency" min="40" max="160" step="1" value="72" oninput="updateLaserPacingFrequency()" disabled>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="block-heading"><i class="fa-solid fa-heart-crack"></i> 3. Clinical Rhythm Challenges</div>
+                    <div class="control-panel-well">
+                        <button class="primary-action-btn danger-state" id="btn-arrhythmia" onclick="provokePathologicalBlock()" disabled>
+                            <i class="fa-solid fa-bolt"></i> INDUCE SINUS PATHOLOGY ARREST
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="block-heading"><i class="fa-solid fa-list-ul"></i> Live Log Transcript</div>
+                    <div class="scrolling-log-terminal" id="terminal-logger">System calibrated. Initialize Acoustic telemetry subsystem to start the audible tracking loop.</div>
+                </div>
+
+                <div class="telemetry-dashboard-footer">
+                    <div class="telemetry-item-row">
+                        <span>ChR2 Target Site Saturation</span>
+                        <span class="telemetry-output-node" id="tel-expression">0.00%</span>
+                    </div>
+                    <div class="telemetry-item-row">
+                        <span>Myocardial Output Tracking</span>
+                        <span class="telemetry-output-node green" id="tel-bpm">72 BPM</span>
+                    </div>
+                    <div class="telemetry-item-row">
+                        <span>Hemodynamic Status</span>
+                        <span class="telemetry-output-node" id="tel-status" style="color:var(--sys-green);">FUNCTIONAL SINUS</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="graphics-viewport-frame">
+            <div class="laboratory-hud-header">
+                <div class="hud-status-indicator-dot" id="hud-indicator-dot"></div>
+                <span id="hud-status-string">HEMODYNAMICS STEADY // NATIVE PATHWAYS AUTONOMOUS</span>
+            </div>
+
+            <svg id="leader-lines-svg-canvas"></svg>
+
+            <div id="canvas-mount-point"></div>
+
+            <div id="spatial-overlay-layer-plane">
+                
+                <div class="peripheral-container-left">
+                    <div class="spatial-callout-anchor" id="lbl-myo"><div class="spatial-annotation-card">Myocardium Wall Envelope<span>Muscular thick translucent contracting outer dynamic tissue shell.</span></div></div>
+                    <div class="spatial-callout-anchor" id="lbl-endo"><div class="spatial-annotation-card">Endocardium Lining<span>Smooth interior protective structural layer lining the inner cavities.</span></div></div>
+                    <div class="spatial-callout-anchor" id="lbl-sep"><div class="spatial-annotation-card">Interventricular Septum<span>Thick interior wall dividing the right and left ventricular chambers.</span></div></div>
+                    <div class="spatial-callout-anchor" id="lbl-vvc"><div class="spatial-annotation-card">Superior Vena Cava<span>Major systemic venous channel returning blood into the right atrium.</span></div></div>
+                    <div class="spatial-callout-anchor" id="lbl-val"><div class="spatial-annotation-card">Internal Heart Valves<span>Mechanical valves (Tricuspid/Bicuspid) preventing fluid backflow.</span></div></div>
+                </div>
+
+                <div class="peripheral-container-right">
+                    <div class="spatial-callout-anchor" id="lbl-ra"><div class="spatial-annotation-card">Right Atrium (RA)<span>Receives deoxygenated systemic fluid blood lines from Vena Cava.</span></div></div>
+                    <div class="spatial-callout-anchor" id="lbl-rv"><div class="spatial-annotation-card">Right Ventricle (RV)<span>Pumps deoxygenated volume directly out via pulmonary arteries.</span></div></div>
+                    <div class="spatial-callout-anchor" id="lbl-la"><div class="spatial-annotation-card">Left Atrium (LA)<span>Collects returning re-oxygenated fluid coming from the lungs.</span></div></div>
+                    <div class="spatial-callout-anchor" id="lbl-lv"><div class="spatial-annotation-card">Left Ventricle (LV)<span>Generates high pressure load forces to pump blood into the Aorta.</span></div></div>
+                    <div class="spatial-callout-anchor" id="lbl-ao"><div class="spatial-annotation-card">Ascending Aorta Arc<span>Main systemic arterial path distributing blood across the body.</span></div></div>
+                    <div class="spatial-callout-anchor" id="lbl-pac"><div class="spatial-annotation-card">Optogenetic Controller Node<span>Micro-hardware delivering 470nm pacing pulses to the SA Node.</span></div></div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /**
+         * 1. Audio Engine (Web Audio API Synthesizer Setup)
+         */
+        let audioContextNode = null;
+        let masterGainController = null;
+        let systemAudioInitialized = false;
+
+        function initializeAudioEngine() {
+            if (systemAudioInitialized) return;
+            try {
+                audioContextNode = new (window.AudioContext || window.webkitAudioContext)();
+                masterGainController = audioContextNode.createGain();
+                masterGainController.gain.setValueAtTime(0.12, audioContextNode.currentTime);
+                masterGainController.connect(audioContextNode.destination);
+                
+                systemAudioInitialized = true;
+                document.getElementById('btn-audio-init').disabled = true;
+                document.getElementById('btn-audio-init').innerHTML = "<i class='fa-solid fa-circle-check'></i> AUDIO LINE ONLINE";
+                document.getElementById('terminal-logger').innerHTML = "[AUDIO ENGINE] Tracking telemetry audio line output track active. Symmetrical tracking beep initialized.";
+            } catch (error) {
+                console.error("Audio system configuration initialization failure:", error);
+            }
+        }
+
+        function triggerSyntheticBeepSound(duration = 0.05, toneFrequency = 880) {
+            if (!systemAudioInitialized || !audioContextNode) return;
+            if (audioContextNode.state === 'suspended') {
+                audioContextNode.resume();
+            }
+
+            const activeOscillator = audioContextNode.createOscillator();
+            const envelopeGain = audioContextNode.createGain();
+
+            activeOscillator.type = 'sine';
+            activeOscillator.frequency.setValueAtTime(toneFrequency, audioContextNode.currentTime);
+
+            envelopeGain.gain.setValueAtTime(0.12, audioContextNode.currentTime);
+            envelopeGain.gain.exponentialRampToValueAtTime(0.001, audioContextNode.currentTime + duration);
+
+            activeOscillator.connect(envelopeGain);
+            envelopeGain.connect(masterGainController);
+
+            activeOscillator.start();
+            activeOscillator.stop(audioContextNode.currentTime + duration);
+        }
+
+        /**
+         * 2. Three.js High-Performance Viewport Engine Core Setup
+         */
+        const viewportContainer = document.getElementById('canvas-mount-point');
+        const svgCanvas = document.getElementById('leader-lines-svg-canvas');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x020409);
+        scene.fog = new THREE.FogExp2(0x020409, 0.06);
+
+        let width = viewportContainer.clientWidth;
+        let height = viewportContainer.clientHeight;
+
+        const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 1000);
+        camera.position.set(0, 0, 7.8);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+        renderer.setSize(width, height);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        viewportContainer.appendChild(renderer.domElement);
+
+        const worldGroupRig = new THREE.Group();
+        scene.add(worldGroupRig);
+
+        scene.add(new THREE.AmbientLight(0x111b2d, 4.5));
+        const bluePointSpot = new THREE.PointLight(0x00E5FF, 5, 15); bluePointSpot.position.set(-4, 3, 3); scene.add(bluePointSpot);
+        const redPointSpot = new THREE.PointLight(0xEF4444, 4, 15); redPointSpot.position.set(4, -3, 3); scene.add(redPointSpot);
+
+        /**
+         * 3. Fully Realized Anatomical Heart Modeling Suite (Precise Internal/External Coordinates)
+         */
+        const heartStructuralGroup = new THREE.Group();
+        worldGroupRig.add(heartStructuralGroup);
+
+        // A. Transparent Exterior Myocardial Outer Layer Envelope
+        const outerEnvelopeGeo = new THREE.SphereGeometry(1.5, 45, 45);
+        outerEnvelopeGeo.scale(1.0, 1.35, 0.9);
+        const outerEnvelopeMat = new THREE.MeshStandardMaterial({
+            color: 0xef4444, roughness: 0.3, metalness: 0.1, transparent: true, opacity: 0.15, wireframe: false
+        });
+        const myocardiumMesh = new THREE.Mesh(outerEnvelopeGeo, outerEnvelopeMat);
+        heartStructuralGroup.add(myocardiumMesh);
+
+        // B. Endocardium Lining Internal Surface Shell Configuration
+        const innerEndoGeo = new THREE.SphereGeometry(1.42, 32, 32);
+        innerEndoGeo.scale(0.98, 1.33, 0.96);
+        const innerEndoMat = new THREE.MeshStandardMaterial({
+            color: 0x991b1b, roughness: 0.5, transparent: true, opacity: 0.10, side: THREE.BackSide
+        });
+        const endocardiumMesh = new THREE.Mesh(innerEndoGeo, innerEndoMat);
+        heartStructuralGroup.add(endocardiumMesh);
+
+        // C. Interventricular Septum Geometry Separator Wall
+        const septumGeo = new THREE.BoxGeometry(0.22, 1.5, 1.0);
+        const septumMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.4, transparent: true, opacity: 0.65 });
+        const septumMesh = new THREE.Mesh(septumGeo, septumMat);
+        septumMesh.position.set(0.02, -0.4, 0);
+        heartStructuralGroup.add(septumMesh);
+
+        // D. Internal Chamber Sub-Structures
+        const chamberMatRA = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.4, transparent: true, opacity: 0.45 });
+        const chamberMatRV = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4, transparent: true, opacity: 0.45 });
+        const chamberMatLA = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4, transparent: true, opacity: 0.45 });
+        const chamberMatLV = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.4, transparent: true, opacity: 0.45 });
+
+        const raMesh = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 16), chamberMatRA); raMesh.position.set(-0.55, 0.4, 0.1); heartStructuralGroup.add(raMesh);
+        const rvMesh = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.72, 0.52), chamberMatRV); rvMesh.position.set(-0.45, -0.4, 0.1); heartStructuralGroup.add(rvMesh);
+        const laMesh = new THREE.Mesh(new THREE.SphereGeometry(0.44, 16, 16), chamberMatLA); laMesh.position.set(0.6, 0.5, -0.1); heartStructuralGroup.add(laMesh);
+        const lvMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.1, 0.92, 16), chamberMatLV); lvMesh.position.set(0.45, -0.4, 0.1); lvMesh.rotation.z = -0.1; heartStructuralGroup.add(lvMesh);
+
+        // E. Great Vessels Channels Architecture
+        const vesselMatDeox = new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.4 });
+        const vesselMatOx = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.3 });
+
+        const venaCavaMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 1.1, 16), vesselMatDeox); venaCavaMesh.position.set(-0.65, 1.2, -0.1); heartStructuralGroup.add(venaCavaMesh);
+        const aortaMesh = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.14, 16, 32, Math.PI * 1.1), vesselMatOx); aortaMesh.position.set(0.15, 1.15, 0.1); aortaMesh.rotation.z = -0.4; heartStructuralGroup.add(aortaMesh);
+
+        // F. Interactive Internal Structural Valve Discs Matrix
+        const valveGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.02, 16);
+        const valveMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2, transparent: true, opacity: 0.75 });
+        
+        const tricuspidValve = new THREE.Mesh(valveGeo, valveMat); tricuspidValve.position.set(-0.5, 0.0, 0.1); heartStructuralGroup.add(tricuspidValve);
+        const bicuspidValve = new THREE.Mesh(valveGeo, valveMat); bicuspidValve.position.set(0.5, 0.0, 0.1); heartStructuralGroup.add(bicuspidValve);
+
+        // G. Optogenetic Controller Micro-Hardware Device Housing Unit Location Projector
+        const hardwareHousingGeo = new THREE.BoxGeometry(0.24, 0.34, 0.14);
+        const hardwareHousingMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8, roughness: 0.2 });
+        const hardwareMesh = new THREE.Mesh(hardwareHousingGeo, hardwareHousingMat);
+        hardwareMesh.position.set(-1.2, 1.4, 0.4);
+        heartStructuralGroup.add(hardwareMesh);
+
+        const laserBeamGeo = new THREE.CylinderGeometry(0.015, 0.05, 0.65, 16);
+        const laserBeamMat = new THREE.MeshBasicMaterial({ color: 0x00E5FF, transparent: true, opacity: 0.0 });
+        const laserBeamMesh = new THREE.Mesh(laserBeamGeo, laserBeamMat);
+        laserBeamMesh.position.set(-0.95, 1.12, 0.3);
+        laserBeamMesh.rotation.set(0.3, 0, -0.4);
+        heartStructuralGroup.add(laserBeamMesh);
+
+        // H. Sinoatrial Node Target Target Tissue Node
+        const sanMesh = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 16), new THREE.MeshStandardMaterial({ color: 0x3b0712 }));
+        sanMesh.position.set(-0.65, 0.75, 0.2);
+        heartStructuralGroup.add(sanMesh);
+
+        /**
+         * 4. Hemodynamic Particle System Streams
+         */
+        const particleCountMatrix = 50;
+        const particleGeoUnit = new THREE.SphereGeometry(0.018, 8, 8);
+        const flowPoolBlue = [];
+        const flowPoolRed = [];
+
+        for(let b=0; b<particleCountMatrix; b++) {
+            const pMesh = new THREE.Mesh(particleGeoUnit, new THREE.MeshBasicMaterial({ color: 0x3b82f6 }));
+            pMesh.userData = { index: b }; heartStructuralGroup.add(pMesh); flowPoolBlue.push(pMesh);
+        }
+        for(let r=0; r<particleCountMatrix; r++) {
+            const pMesh = new THREE.Mesh(particleGeoUnit, new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+            pMesh.userData = { index: r }; heartStructuralGroup.add(pMesh); flowPoolRed.push(pMesh);
+        }
+
+        /**
+         * 5. Optogenetic Control Engineering Logic Loops
+         */
+        let geneTransductionComplete = false;
+        let completeSinusBlockActive = false;
+        let optogeneticLaserCaptureActive = false;
+        let activeEffectiveBpm = 72;
+
+        function triggerViralTransduction() {
+            if (geneTransductionComplete) return;
+            geneTransductionComplete = true;
+            document.getElementById('btn-transduction').disabled = true;
+
+            const expressionLabelNode = document.getElementById('tel-expression');
+            const loggerElement = document.getElementById('terminal-logger');
+            
+            loggerElement.innerHTML = "[AAV9 INFUSION] Transducing sinoatrial pacemaker cells. Inserting light-gated Channelrhodopsin-2 (ChR2) receptor matrices into localized cellular membranes...";
+            
+            let loadingProgressValue = { percentage: 0 };
+            gsap.to(loadingProgressValue, {
+                percentage: 100.0,
+                duration: 2.5,
+                onUpdate: () => {
+                    expressionLabelNode.innerText = `${loadingProgressValue.percentage.toFixed(2)}%`;
+                    sanMesh.material.color.setRGB(0, (loadingProgressValue.percentage / 100) * 0.9, (loadingProgressValue.percentage / 100) * 1.0);
+                },
+                onComplete: () => {
+                    loggerElement.innerHTML = "[EXPRESSION METRICS LOADED] ChR2 saturation density reaches 100%. Pacing zones light-sensitive. Subsystem active.";
+                    document.getElementById('ctrl-frequency').disabled = false;
+                    document.getElementById('btn-arrhythmia').disabled = false;
+                    document.getElementById('btn-transduction').classList.add('active-state');
+                    document.getElementById('btn-transduction').innerHTML = "AAV9-ChR2 PACEMAKER CHANNELS ACTIVE";
+                }
+            });
+        }
+
+        function updateLaserPacingFrequency() {
+            const rangeValueSlider = parseInt(document.getElementById('ctrl-frequency').value);
+            document.getElementById('lbl-frequency').innerText = `${rangeValueSlider} BPM`;
+
+            if (completeSinusBlockActive && rangeValueSlider >= 60 && rangeValueSlider <= 120) {
+                completeSinusBlockActive = false;
+                optogeneticLaserCaptureActive = true;
+                document.getElementById('tel-status').innerText = "OPTOGENETIC CAPTURE ACTIVE";
+                document.getElementById('tel-status').style.color = "var(--laser-blue)";
+                document.getElementById('hud-status-string').innerText = "STABLE OPTICAL SYNCHRONIZATION LOCKED";
+                document.getElementById('hud-indicator-dot').className = "hud-status-indicator-dot";
+                document.getElementById('terminal-logger').innerHTML = `[RHYTHM CAPTURE] Optogenetic bursts stabilized myocardial pacing back to ${rangeValueSlider} BPM safely.`;
+                document.getElementById('btn-arrhythmia').disabled = false;
+            }
+        }
+
+        function provokePathologicalBlock() {
+            if (completeSinusBlockActive) return;
+            completeSinusBlockActive = true;
+            optogeneticLaserCaptureActive = false;
+            document.getElementById('btn-arrhythmia').disabled = true;
+
+            document.getElementById('tel-bpm').innerText = "0 BPM";
+            document.getElementById('tel-bpm').className = "telemetry-output-node red";
+            document.getElementById('tel-status').innerText = "PATHOLOGICAL ASYSTOLE BLOCK";
+            document.getElementById('tel-status').style.color = "var(--critical-red)";
+            document.getElementById('hud-status-string').innerText = "CRITICAL WARNING // COMPLETE ELECTRICAL HEART BLOCK DETECTED";
+            document.getElementById('hud-indicator-dot').className = "hud-status-indicator-dot alerting";
+            document.getElementById('terminal-logger').innerHTML = "[CLINICAL FLUID FAILURE] Heart flatlining. Use the pacing slider frequency between 60-120 BPM to deliver resetting optical pulses.";
+        }
+
+        /**
+         * 6. Redesigned Non-Blocking Peripheral Projections Drawing System
+         */
+        const projectionVectorUnit = new THREE.Vector3();
+        
+        function syncSpatialOverlayAnnotations() {
+            const targetCrossMap = [
+                { id: 'lbl-myo', pos: new THREE.Vector3(0, 1.0, 0) },
+                { id: 'lbl-endo', pos: new THREE.Vector3(0.3, 0.2, -0.4) },
+                { id: 'lbl-sep', pos: new THREE.Vector3(0.02, -0.4, 0) },
+                { id: 'lbl-vvc', pos: new THREE.Vector3(-0.65, 1.2, -0.1) },
+                { id: 'lbl-val', pos: new THREE.Vector3(0, 0, 0.1) },
+                { id: 'lbl-ra', pos: new THREE.Vector3(-0.55, 0.4, 0.1) },
+                { id: 'lbl-rv', pos: new THREE.Vector3(-0.45, -0.4, 0.1) },
+                { id: 'lbl-la', pos: new THREE.Vector3(0.6, 0.5, -0.1) },
+                { id: 'lbl-lv', pos: new THREE.Vector3(0.45, -0.4, 0.1) },
+                { id: 'lbl-ao', pos: new THREE.Vector3(0.15, 1.15, 0.1) },
+                { id: 'lbl-pac', pos: new THREE.Vector3(-1.2, 1.4, 0.4) }
+            ];
+
+            // Clear previous frames SVG paths completely
+            svgCanvas.innerHTML = '';
+
+            targetCrossMap.forEach(config => {
+                projectionVectorUnit.copy(config.pos);
+                projectionVectorUnit.applyMatrix4(heartStructuralGroup.matrixWorld);
+                projectionVectorUnit.project(camera);
+                
+                // Real-time translation to 2D workspace screen space coordinates
+                let target3DX = (projectionVectorUnit.x * 0.5 + 0.5) * width;
+                let target3DY = (projectionVectorUnit.y * -0.5 + 0.5) * height;
+
+                const domCardNode = document.getElementById(config.id);
+                if (!domCardNode) return;
+                
+                const cardRectBounds = domCardNode.getBoundingClientRect();
+                const parentViewportOffset = viewportContainer.getBoundingClientRect();
+
+                // Compute exact connector locations along edge boundary walls
+                let cardEdgeAnchorX = cardRectBounds.left - parentViewportOffset.left;
+                let cardEdgeAnchorY = (cardRectBounds.top - parentViewportOffset.top) + (cardRectBounds.height / 2);
+
+                if (domCardNode.closest('.peripheral-container-right')) {
+                    cardEdgeAnchorX = cardRectBounds.left - parentViewportOffset.left;
+                } else {
+                    cardEdgeAnchorX = cardRectBounds.right - parentViewportOffset.left;
+                }
+
+                // Append dynamically tracked laser tracking curves into canvas container space
+                const dynamicPathElement = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                const pathDataString = `M ${cardEdgeAnchorX} ${cardEdgeAnchorY} Q ${(cardEdgeAnchorX + target3DX)/2} ${cardEdgeAnchorY}, ${target3DX} ${target3DY}`;
+                
+                dynamicPathElement.setAttribute('d', pathDataString);
+                dynamicPathElement.setAttribute('stroke', 'rgba(0, 229, 255, 0.35)');
+                dynamicPathElement.setAttribute('stroke-width', '1');
+                dynamicPathElement.setAttribute('fill', 'none');
+                dynamicPathElement.setAttribute('stroke-dasharray', '3,3');
+                svgCanvas.appendChild(dynamicPathElement);
+
+                // Target interface locator dot markers
+                const interactiveIndicatorDot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                interactiveIndicatorDot.setAttribute('cx', target3DX);
+                interactiveIndicatorDot.setAttribute('cy', target3DY);
+                interactiveIndicatorDot.setAttribute('r', '3');
+                interactiveIndicatorDot.setAttribute('fill', '#00E5FF');
+                svgCanvas.appendChild(interactiveIndicatorDot);
+            });
+        }
+
+        /**
+         * 7. Frame Rendering Architecture Core Pumping Ticker Engine
+         */
+        const deltaTimingClock = new THREE.Clock();
+        let audioTriggerThresholdCounter = 0;
+
+        function runMainLaboratoryEngineLoop() {
+            requestAnimationFrame(runMainLaboratoryEngineLoop);
+            const absoluteElapsedSeconds = deltaTimingClock.getElapsedTime();
+
+            if (completeSinusBlockActive) activeEffectiveBpm = 0;
+            else if (optogeneticLaserCaptureActive) activeEffectiveBpm = parseInt(document.getElementById('ctrl-frequency').value);
+            else activeEffectiveBpm = 72;
+
+            if (!completeSinusBlockActive) {
+                document.getElementById('tel-bpm').innerText = `${activeEffectiveBpm} BPM`;
+                document.getElementById('tel-bpm').className = "telemetry-output-node green";
+            }
+
+            if (activeEffectiveBpm > 0) {
+                const pulsesPerSecondHz = activeEffectiveBpm / 60.0;
+                audioTriggerThresholdCounter += 0.05 * pulsesPerSecondHz;
+                
+                const frameSinusScalingModifier = 1.0 + Math.sin(audioTriggerThresholdCounter * Math.PI * 2) * 0.04;
+                
+                // Real-time synchronized 4-chamber contraction pacing engine motions
+                myocardiumMesh.scale.set(frameSinusScalingModifier, frameSinusScalingModifier * 1.35, frameSinusScalingModifier * 0.9);
+                raMesh.scale.setScalar(frameSinusScalingModifier);
+                laMesh.scale.setScalar(frameSinusScalingModifier);
+                rvMesh.scale.set(frameSinusScalingModifier, 1.0 - (Math.sin(audioTriggerThresholdCounter * Math.PI * 2) * 0.04), frameSinusScalingModifier);
+                lvMesh.scale.set(frameSinusScalingModifier, 1.0 - (Math.sin(audioTriggerThresholdCounter * Math.PI * 2) * 0.05), frameSinusScalingModifier);
+
+                // Flashing internal dynamic valve gating oscillations
+                const currentValveAngle = Math.sin(audioTriggerThresholdCounter * Math.PI * 2) * 0.4;
+                tricuspidValve.rotation.x = currentValveAngle;
+                bicuspidValve.rotation.x = -currentValveAngle;
+
+                // Real-Time Core Audio Beep Loop Trigger System Synchronization
+                if (Math.sin(audioTriggerThresholdCounter * Math.PI * 2) > 0.98) {
+                    if (absoluteElapsedSeconds % (1 / pulsesPerSecondHz) < 0.15) {
+                        triggerSyntheticBeepSound(0.05, optogeneticLaserCaptureActive ? 920 : 720);
+                    }
+                }
+
+                if (optogeneticLaserCaptureActive) {
+                    laserBeamMat.opacity = Math.max(0.0, Math.sin(audioTriggerThresholdCounter * Math.PI * 2)) * 0.8;
+                } else {
+                    laserBeamMat.opacity = 0.0;
+                }
+
+                // Hemodynamic Particle Stream Pathways Flow Calculations
+                flowPoolBlue.forEach(p => {
+                    let travelProgress = (absoluteElapsedSeconds * 0.32 + (p.userData.index / particleCountMatrix)) % 1.0;
+                    if(travelProgress < 0.35) {
+                        p.position.set(-0.65, 1.5 - (travelProgress / 0.35) * 1.0, -0.1);
+                    } else if(travelProgress >= 0.35 && travelProgress < 0.7) {
+                        let inner = (travelProgress - 0.35) / 0.35;
+                        p.position.set(-0.55 + (inner * 0.1), 0.4 - (inner * 0.8), 0.1);
+                    } else {
+                        let inner = (travelProgress - 0.7) / 0.3;
+                        p.position.set(-0.45, -0.4 + (inner * 0.7), 0.1 + inner * 0.2);
+                    }
+                });
+
+                flowPoolRed.forEach(p => {
+                    let travelProgress = (absoluteElapsedSeconds * 0.38 + (p.userData.index / particleCountMatrix)) % 1.0;
+                    if(travelProgress < 0.4) {
+                        let inner = travelProgress / 0.4;
+                        p.position.set(0.6 - (inner * 0.15), 0.5 - (inner * 0.9), 0.1);
+                    } else {
+                        let inner = (travelProgress - 0.4) / 0.6;
+                        let angleTheta = Math.PI - (inner * Math.PI);
+                        p.position.set(0.15 + Math.cos(angleTheta) * 0.4, 1.15 + Math.sin(angleTheta) * 0.4, 0.1);
+                    }
+                });
+
+            } else {
+                myocardiumMesh.scale.set(1, 1.35, 0.9);
+                raMesh.scale.setScalar(1); laMesh.scale.setScalar(1);
+                rvMesh.scale.set(1, 1, 1); lvMesh.scale.set(1, 1, 1);
+                laserBeamMat.opacity = 0.0;
+            }
+
+            heartStructuralGroup.rotation.y = Math.sin(absoluteElapsedSeconds * 0.08) * 0.18;
+
+            syncSpatialOverlayAnnotations();
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            width = viewportContainer.clientWidth;
+            height = viewportContainer.clientHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        });
+
+        runMainLaboratoryEngineLoop();
+    </script>
+</body>
+</html>
